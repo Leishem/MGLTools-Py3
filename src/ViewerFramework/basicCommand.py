@@ -1674,22 +1674,31 @@ class ShellCommand(Command):
     """
     
     def onAddCmdToViewer(self):
-        if self.vf.hasGui:
+        if self.vf.hasGui and self.vf.GUI.pyshell is not None:
             self.vf.GUI.pyshell.top.protocol('WM_DELETE_WINDOW',
                                              self.vf.Shell.onDestroy)
     
     def show(self):
+        if self.vf.GUI.pyshell is None:
+            from mglutil.util.idleUtil import shellInstallHint
+            self.vf.GUI.toolbarCheckbuttons['Shell']['Variable'].set(0)
+            self.vf.warningMsg("The Python shell is not available because "
+                               "idlelib is not installed.\n" +
+                               shellInstallHint())
+            return
         self.vf.GUI.pyshell.top.deiconify()
 
     def hide(self):
-        self.vf.GUI.pyshell.top.withdraw()
+        if self.vf.GUI.pyshell is not None:
+            self.vf.GUI.pyshell.top.withdraw()
 
     def __call__(self, *args):
         """None<---Shell()
         """
         if args[0]:
             self.show()
-            self.vf.GUI.toolbarCheckbuttons['Shell']['Variable'].set(1)
+            if self.vf.GUI.pyshell is not None:
+                self.vf.GUI.toolbarCheckbuttons['Shell']['Variable'].set(1)
         else:
             self.hide()
             self.vf.GUI.toolbarCheckbuttons['Shell']['Variable'].set(0)

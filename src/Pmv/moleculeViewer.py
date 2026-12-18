@@ -829,7 +829,8 @@ class MoleculeViewer(ViewerFramework):
                 Deiconifies pyshell when Traceback is printed
                 """
                 print_exception(etype, value, tb, limit=limit, file=file, chain=chain)
-                if hasattr(self, 'GUI'):
+                if hasattr(self, 'GUI') and \
+                   getattr(self.GUI, 'pyshell', None) is not None:
                     self.GUI.pyshell.top.deiconify()
                 if tb is None or not 'Pmv' in tb.tb_frame.f_code.co_filename:
                     return

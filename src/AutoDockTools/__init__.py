@@ -563,16 +563,17 @@ PyMedia video encoder/decoder -- http://pymedia.org"""
                 elif not die:
                     #mv.GUI.pyshell.interp.locals = globals()
                     if gui:
-                        mv.GUI.pyshell.interp.locals = mod.__dict__
+                        if mv.GUI.pyshell is not None:
+                            mv.GUI.pyshell.interp.locals = mod.__dict__
                         mv.GUI.ROOT.mainloop()
                 mod.__dict__.pop('self')
         else:
             ed.master.mainloop()
-    except:
-        import traceback
-        traceback.print_exc()
-        input("hit enter to continue")
-        import sys
+    except Exception as e:
+        import sys, traceback
+        traceback.print_exception(e)
+        if sys.stdin is not None and sys.stdin.isatty():
+            input("hit enter to continue")
         sys.exit(1)
 
 

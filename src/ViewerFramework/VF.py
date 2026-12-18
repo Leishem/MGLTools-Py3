@@ -370,6 +370,12 @@ class ViewerFramework:
                                           viewerClass=viewerClass,
                                           root=master, withShell=withShell,
                                           verbose=verbose)
+            # the shell was asked for but idlelib is missing: keep the
+            # Shell toolbar button, which then explains how to enable it
+            self.shellUnavailable = bool(withShell) and \
+                                    self.GUI.pyshell is None
+            if self.shellUnavailable:
+                self.withShell = 0
             self.GUI.VIEWER.suspendRedraw = True
            
             self.viewSelectionIcon = 'cross' # or 'spheres' or 'labels'
@@ -1003,7 +1009,7 @@ event has to be a class subclassing VFEvent
 
         # force the creation of the default buttonbar and PyShell checkbutton
         # by viewing the Python Shell widget
-        if self.withShell:
+        if self.withShell or getattr(self, 'shellUnavailable', False):
             self.addCommand( ShellCommand(), 'Shell', ShellCommandGUI )       
             
         # add the default 'Help' menubutton in the default menubar
