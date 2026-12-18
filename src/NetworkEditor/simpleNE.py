@@ -414,10 +414,15 @@ instance of either the node or the connection.
         self.networkArea.pack(fill='both', expand=1, padx=1, pady=1)
  
         # create the Python shell
+        self.pyshell = None
         if self.withShell:
             self.pyshell = getShell(self.mainThread, rootTk = self.root,
                                     enable_shell=True, enable_edit=False,
                                     debug=False)
+            if self.pyshell is None:
+                # idlelib is missing: run without the Python shell
+                self.withShell = False
+        if self.pyshell is not None:
             # IDLE's File menu labels vary (Python 3: "Close Window"; on
             # macOS Aqua IDLE moves Close/Exit), so drop whichever exist
             fileMenu = self.pyshell.menubar.children['file']

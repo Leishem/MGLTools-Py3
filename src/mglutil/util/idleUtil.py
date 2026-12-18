@@ -7,10 +7,19 @@ except ImportError:
     def fixwordbreaks(root):
         pass
 import tkinter, sys, os
+
+
+def shellInstallHint():
+    """One line telling the user how to enable the IDLE-based Python shell."""
+    pkg = "idle-python%d.%d" % sys.version_info[:2]
+    return "Install %s (sudo apt install %s) to enable the Python shell." % (pkg, pkg)
+
+
 def getShell(thread, rootTk = None, subprocess = False, debug=False,
              enable_shell=False, enable_edit=True):
     if PyShell is None:
         print("Warning: idlelib is not installed. Interactive Python shell is disabled.")
+        print("  " + shellInstallHint())
         return None
     """
     This function creates and returns a shell PyShell instance

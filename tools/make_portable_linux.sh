@@ -20,9 +20,42 @@ echo "Installing wheel: $WHEEL"
 "$OUT_DIR/python-env/bin/pip" install "$WHEEL"
 
 # 3. Create portable launcher scripts (using relative paths)
+# Shared pre-flight check, sourced by every launcher: the venv uses the system
+# Python's standard library, so fail fast with one clear message when that
+# Python (or Tkinter) is missing instead of a confusing traceback.
+cat << 'EOF' > "$OUT_DIR/preflight.sh"
+# Sourced by adt, pmv, vision and adt-util. Usage: mgl_preflight [--no-gui]
+mgl_preflight() {
+    local cfg="$DIR/python-env/pyvenv.cfg" py="" ver="" home=""
+    if [ -f "$cfg" ]; then
+        py=$(sed -n 's/^executable *= *//p' "$cfg" | head -n 1)
+        ver=$(sed -n 's/^version *= *//p' "$cfg" | head -n 1)
+        home=$(sed -n 's/^home *= *//p' "$cfg" | head -n 1)
+    fi
+    local want="${ver%.*}"
+    if [ -z "$py" ] && [ -n "$home" ] && [ -n "$want" ]; then
+        py="$home/python$want"
+    fi
+    if [ -z "$py" ] || [ ! -x "$py" ]; then
+        echo "This build needs system Python ${want:-3.12} (Ubuntu 24.04). Your system has: $(python3 --version 2>&1 || echo 'no python3')" >&2
+        echo "  (expected interpreter: ${py:-unknown}, from python-env/pyvenv.cfg)" >&2
+        exit 1
+    fi
+    [ "$1" = "--no-gui" ] && return 0
+    if ! "$py" -c "import tkinter" >/dev/null 2>&1; then
+        echo "Tkinter is missing for $py. Install it with: sudo apt install python3-tk" >&2
+        exit 1
+    fi
+    if ! "$py" -c "import idlelib.pyshell" >/dev/null 2>&1; then
+        echo "Optional: sudo apt install idle-python$want enables the built-in Python shell" >&2
+    fi
+    return 0
+}
+EOF
 cat << 'EOF' > "$OUT_DIR/adt"
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$DIR/preflight.sh" && mgl_preflight
 export PYTHONHOME=""
 export VIRTUAL_ENV="$DIR/python-env"
 export PATH="$DIR/python-env/bin:$PATH"
@@ -33,6 +66,7 @@ chmod +x "$OUT_DIR/adt"
 cat << 'EOF' > "$OUT_DIR/pmv"
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$DIR/preflight.sh" && mgl_preflight
 export PYTHONHOME=""
 export VIRTUAL_ENV="$DIR/python-env"
 export PATH="$DIR/python-env/bin:$PATH"
@@ -43,6 +77,7 @@ chmod +x "$OUT_DIR/pmv"
 cat << 'EOF' > "$OUT_DIR/vision"
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$DIR/preflight.sh" && mgl_preflight
 export PYTHONHOME=""
 export VIRTUAL_ENV="$DIR/python-env"
 export PATH="$DIR/python-env/bin:$PATH"
@@ -53,6 +88,7 @@ chmod +x "$OUT_DIR/vision"
 cat << 'EOF' > "$OUT_DIR/adt-util"
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$DIR/preflight.sh" && mgl_preflight --no-gui
 if [ -z "$1" ]; then
     echo "Usage: ./adt-util [script_name] [arguments]"
     echo "Example: ./adt-util prepare_receptor4.py -r hsg1.pdb -o hsg1.pdbqt"
@@ -78,10 +114,14 @@ cat << 'EOF' > "$OUT_DIR/README.txt"
 This package is standalone and portable for Linux x86_64 systems.
 
 REQUIREMENTS:
-- Standard Linux libraries (libGL, libGLU, libX11). On Debian/Ubuntu:
-  sudo apt install libgl1-mesa-glx libglu1-mesa
-- Python 3 with Tkinter. On Debian/Ubuntu:
-  sudo apt install python3-tk
+- Ubuntu 24.04 (system Python 3.12). The bundled python-env uses the system
+  Python's standard library, so other Python versions (Ubuntu 22.04 = 3.10,
+  25.04+ = 3.13) will not work with this build.
+- One-line setup:
+  sudo apt install python3.12 python3-tk idle-python3.12 libgl1 libglu1-mesa
+  (idle-python3.12 is optional: it enables the built-in Python shell)
+- WSL: Ubuntu 24.04 under WSL with WSLg (or an X server).
+- "glCheckFramebufferStatusEXT 8219" printed at startup is harmless.
 
 --------------------------------------------------------------------------------
 HOW TO RUN:

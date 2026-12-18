@@ -125,11 +125,11 @@ try:
     elif not die:
         mv.GUI.ROOT.mainloop()
 
-except:
-    import traceback
-    traceback.print_exc()
-    input("hit enter to continue")
-    import sys
+except Exception as e:
+    import sys, traceback
+    traceback.print_exception(e)
+    if sys.stdin is not None and sys.stdin.isatty():
+        input("hit enter to continue")
     sys.exit( 1)
 import sys, getopt
 

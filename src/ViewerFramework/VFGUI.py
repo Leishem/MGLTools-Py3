@@ -493,10 +493,15 @@ class ViewerFrameworkGUI:
         # create the Python shell
         self.withShell = withShell
 
+        self.pyshell = None
         if self.withShell:
             self.pyshell = getShell(self.mainThread, rootTk = self.ROOT,
                                     enable_shell=True, enable_edit=False,
                                     debug=False)
+            if self.pyshell is None:
+                # idlelib is missing: run without the Python shell
+                self.withShell = 0
+        if self.pyshell is not None:
             # remove the shell's Close/Exit entries (Python 3 IDLE labels
             # them "Close Window" / "Exit IDLE")
             fileMenu = self.pyshell.menubar.children['file']
@@ -513,8 +518,6 @@ class ViewerFrameworkGUI:
             # hide it
             self.pyshell.top.withdraw()
             self.pyshell.begin()
-        else:
-            self.pyshell = None
 
         tkinter._default_root = self.ROOT
 
@@ -1038,7 +1041,8 @@ the xoffset and yoffset specify the upper left corner of the GUI
             
 
     def clearPyShell(self, event=None):
-        self.pyshell.text.delete("1.0", "end-1c")
+        if self.pyshell is not None:
+            self.pyshell.text.delete("1.0", "end-1c")
 
     def TB_cb(self, event=None):
         on = self.toolbarCheckbuttons['MESSAGE_BOX']['Variable'].get()

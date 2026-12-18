@@ -74,16 +74,26 @@ original MGLTools 1.5.6 installation.
 
 ## Download and run (Linux)
 
-The Linux package (x86_64) runs on the system's **Python 3.12** — the default on
-**Ubuntu 24.04**, where it is tested (also under WSL2 on Windows 11). Other
-distributions work if they provide Python 3.12 at `/usr/bin/python3.12`.
+### Requirements (Linux portable build)
+
+- **Ubuntu 24.04 (Python 3.12.3)** is where it is tested, also under WSL2 on
+  Windows 11. Other distributions work if they provide Python 3.12 at
+  `/usr/bin/python3.12`.
+- **Other Python versions will not work with this build**: Ubuntu 22.04
+  (Python 3.10) and Ubuntu 25.04 or later (Python 3.13). The bundled
+  `python-env/` is a venv that uses the system Python's standard library.
+- **WSL**: Ubuntu 24.04 under WSL, with WSLg (Windows 11) or an X server.
+- The launchers check this before starting and print one clear message
+  if system Python 3.12 or Tkinter is missing.
 
 1. Install the system packages (Ubuntu 24.04 / Debian-based):
 
    ```
    sudo apt update
-   sudo apt install python3.12 python3-tk libgl1 libglu1-mesa
+   sudo apt install python3.12 python3-tk idle-python3.12 libgl1 libglu1-mesa
    ```
+
+   `idle-python3.12` is optional: it enables the built-in Python shell window.
 
 2. Download and extract
    **[`MGLTools-1.5.6-Py3-Linux-x86_64-Portable.tar.gz`](https://github.com/Leishem/MGLTools-Py3/releases/latest/download/MGLTools-1.5.6-Py3-Linux-x86_64-Portable.tar.gz)**:
@@ -114,7 +124,7 @@ MGLTools-1.5.6-Py3-Linux-x86_64-Portable/
 If a launcher says `Permission denied`, restore the execute bits:
 `chmod +x adt pmv vision adt-util python-env/bin/python*`.
 The built-in Python shell window needs IDLE (`sudo apt install idle-python3.12`);
-without it ADT still runs, with the shell disabled.
+without it ADT, PMV and Vision still run, with the shell disabled.
 
 Command-line preparation scripts, from the extracted folder:
 
@@ -126,6 +136,17 @@ Command-line preparation scripts, from the extracted folder:
 ```
 
 Run `./adt-util` with no arguments to list all available scripts.
+
+### Troubleshooting (Linux)
+
+- **`NoneType: None` then `hit enter to continue`, and ADT does not open.**
+  Older builds crashed at startup when IDLE was missing. Install it with
+  `sudo apt install idle-python3.12`, or update to the latest release, which
+  starts without IDLE and only disables the Python shell.
+- **`glCheckFramebufferStatusEXT 8219` printed at startup** is harmless and
+  can be ignored.
+- **`This build needs system Python 3.12`**: you are on a release other than
+  Ubuntu 24.04. See [Requirements](#requirements-linux-portable-build).
 
 ## Download and run (macOS)
 
