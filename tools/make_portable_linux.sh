@@ -49,6 +49,12 @@ mgl_preflight() {
     if ! "$py" -c "import idlelib.pyshell" >/dev/null 2>&1; then
         echo "Optional: sudo apt install idle-python$want enables the built-in Python shell" >&2
     fi
+    # Draw the 3D viewer with Mesa's software renderer (llvmpipe), not the GPU.
+    # With the NVIDIA driver the viewer stays dark red and the whole window
+    # ignores clicks. Set MGL_USE_GPU=1 to use the GPU driver instead.
+    if [ "${MGL_USE_GPU:-0}" != "1" ]; then
+        export __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+    fi
     return 0
 }
 EOF
@@ -122,6 +128,9 @@ REQUIREMENTS:
   (idle-python3.12 is optional: it enables the built-in Python shell)
 - WSL: Ubuntu 24.04 under WSL with WSLg (or an X server).
 - "glCheckFramebufferStatusEXT 8219" printed at startup is harmless.
+- The GUI draws with the CPU (Mesa llvmpipe), not the GPU: the NVIDIA OpenGL
+  driver leaves the window unclickable. To try the GPU anyway:
+  MGL_USE_GPU=1 ./adt
 
 --------------------------------------------------------------------------------
 HOW TO RUN:

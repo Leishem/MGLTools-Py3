@@ -145,6 +145,10 @@ Run `./adt-util` with no arguments to list all available scripts.
   starts without IDLE and only disables the Python shell.
 - **`glCheckFramebufferStatusEXT 8219` printed at startup** is harmless and
   can be ignored.
+- **The 3D viewer is dark red and no button or menu responds** (seen with
+  the NVIDIA driver). The `adt`, `pmv` and `vision` launchers now draw with
+  Mesa's software renderer (llvmpipe) instead of the GPU, which fixes this.
+  To use the GPU anyway, start with `MGL_USE_GPU=1 ./adt`.
 - **`This build needs system Python 3.12`**: you are on a release other than
   Ubuntu 24.04. See [Requirements](#requirements-linux-portable-build).
 
