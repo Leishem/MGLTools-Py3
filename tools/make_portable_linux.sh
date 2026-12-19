@@ -49,13 +49,38 @@ mgl_preflight() {
     if ! "$py" -c "import idlelib.pyshell" >/dev/null 2>&1; then
         echo "Optional: sudo apt install idle-python$want enables the built-in Python shell" >&2
     fi
-    # Draw the 3D viewer with Mesa's software renderer (llvmpipe), not the GPU.
-    # With the NVIDIA driver the viewer stays dark red and the whole window
-    # ignores clicks. Set MGL_USE_GPU=1 to use the GPU driver instead.
-    if [ "${MGL_USE_GPU:-0}" != "1" ]; then
-        export __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-    fi
+    mgl_choose_gl "$py"
     return 0
+}
+
+# The 1.5.6 OpenGL viewer does not work with NVIDIA's proprietary OpenGL
+# (dark-red 3D view, nothing clickable). When the X screen is driven by the
+# NVIDIA driver (the NV-GLX extension is present), use Mesa software OpenGL
+# (llvmpipe) instead. Intel, AMD, virtual machines, WSL and PRIME-offload
+# laptops keep their normal OpenGL. If the check cannot run, nothing changes.
+#   MGL_SOFTWARE_GL=1  always use software OpenGL
+#   MGL_USE_GPU=1      never switch (use the system's OpenGL as is)
+mgl_choose_gl() {
+    [ "${MGL_USE_GPU:-0}" = "1" ] && return 0
+    if [ "${MGL_SOFTWARE_GL:-0}" != "1" ]; then
+        "$1" - <<'PYEOF' 2>/dev/null || return 0
+import ctypes, ctypes.util, sys
+x = ctypes.CDLL(ctypes.util.find_library("X11") or "libX11.so.6")
+x.XOpenDisplay.restype = ctypes.c_void_p
+x.XOpenDisplay.argtypes = [ctypes.c_char_p]
+x.XQueryExtension.argtypes = [ctypes.c_void_p, ctypes.c_char_p] + [ctypes.POINTER(ctypes.c_int)] * 3
+x.XCloseDisplay.argtypes = [ctypes.c_void_p]
+d = x.XOpenDisplay(None)
+if not d:
+    sys.exit(1)
+a, b, c = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+nv = x.XQueryExtension(d, b"NV-GLX", ctypes.byref(a), ctypes.byref(b), ctypes.byref(c))
+x.XCloseDisplay(d)
+sys.exit(0 if nv else 1)
+PYEOF
+        echo "NVIDIA OpenGL detected: using Mesa software rendering (set MGL_USE_GPU=1 to use the GPU)" >&2
+    fi
+    export __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 }
 EOF
 cat << 'EOF' > "$OUT_DIR/adt"
@@ -128,9 +153,11 @@ REQUIREMENTS:
   (idle-python3.12 is optional: it enables the built-in Python shell)
 - WSL: Ubuntu 24.04 under WSL with WSLg (or an X server).
 - "glCheckFramebufferStatusEXT 8219" printed at startup is harmless.
-- The GUI draws with the CPU (Mesa llvmpipe), not the GPU: the NVIDIA OpenGL
-  driver leaves the window unclickable. To try the GPU anyway:
-  MGL_USE_GPU=1 ./adt
+- NVIDIA graphics: the 1.5.6 3D viewer does not work with NVIDIA's OpenGL
+  (dark-red view, nothing clickable), so the launchers detect it and switch
+  to Mesa software rendering automatically. Other GPUs are not affected.
+  MGL_USE_GPU=1 ./adt        use the GPU anyway
+  MGL_SOFTWARE_GL=1 ./adt    force software rendering on any system
 
 --------------------------------------------------------------------------------
 HOW TO RUN:

@@ -146,9 +146,11 @@ Run `./adt-util` with no arguments to list all available scripts.
 - **`glCheckFramebufferStatusEXT 8219` printed at startup** is harmless and
   can be ignored.
 - **The 3D viewer is dark red and no button or menu responds** (seen with
-  the NVIDIA driver). The `adt`, `pmv` and `vision` launchers now draw with
-  Mesa's software renderer (llvmpipe) instead of the GPU, which fixes this.
-  To use the GPU anyway, start with `MGL_USE_GPU=1 ./adt`.
+  the NVIDIA driver). The `adt`, `pmv` and `vision` launchers detect the
+  NVIDIA OpenGL driver and then draw with Mesa's software renderer (llvmpipe)
+  instead, which fixes this. Intel, AMD, virtual machines and WSL keep their
+  normal OpenGL. To use the GPU anyway, start with `MGL_USE_GPU=1 ./adt`; to
+  force software rendering on any system, use `MGL_SOFTWARE_GL=1 ./adt`.
 - **`This build needs system Python 3.12`**: you are on a release other than
   Ubuntu 24.04. See [Requirements](#requirements-linux-portable-build).
 
